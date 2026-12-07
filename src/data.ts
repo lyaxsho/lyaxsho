@@ -25,6 +25,7 @@ export type Repo = {
   pushed_at: string;
   meta?: string;
   private?: boolean;
+  short?: string;
 };
 
 export type Day = { date: string; level: number; count: number };
@@ -90,6 +91,7 @@ async function featured(login: string, own: Repo[]): Promise<Repo[]> {
         pushed_at: base.pushed_at ?? new Date().toISOString(),
         meta: f.meta,
         private: f.private,
+        short: f.short,
       };
     }),
   );
@@ -134,4 +136,17 @@ export async function loadData(): Promise<ProfileData> {
     languages,
     contributions: contrib,
   };
+}
+
+// Dev helper: reuse one fetch across many renders (keeps clear of the 60 req/h limit).
+export async function loadDataCached(file = ".cache/data.json"): Promise<ProfileData> {
+  const fs = await import("node:fs/promises");
+  try {
+    return JSON.parse(await fs.readFile(file, "utf-8"));
+  } catch {
+    const d = await loadData();
+    await fs.mkdir(".cache", { recursive: true });
+    await fs.writeFile(file, JSON.stringify(d));
+    return d;
+  }
 }

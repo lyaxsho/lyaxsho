@@ -1,15 +1,19 @@
 import type { CSSProperties, ReactNode } from "react";
-import { config, langColors, theme as t } from "./config";
+import { config, langShades, theme as t } from "./config";
 import type { Day, ProfileData, Repo } from "./data";
 
-// Satori notes: every element with more than one child needs display:flex,
-// and only glyphs in the loaded fonts render, so the UI sticks to plain ASCII + shapes.
+// "Command palette" design: every card is a piece of a Ctrl+K launcher.
+// Satori notes: every element with more than one child needs display:flex, only glyphs in
+// the loaded fonts render, and each rounded+clipped box costs a <mask>, so heavy repeated
+// shapes (the heatmap) are drawn as one plain inline <svg>.
 
 const display = "Space Grotesk";
 const sans = "Inter";
 const mono = "JetBrains Mono";
 
-function Frame({ children, style }: { children: ReactNode; style?: CSSProperties }) {
+const site = (d: ProfileData) => d.blog.replace(/^https?:\/\//, "").replace(/\/$/, "").replace(/^www\./, "");
+
+function Frame({ children, style, glow = false }: { children: ReactNode; style?: CSSProperties; glow?: boolean }) {
   return (
     <div
       style={{
@@ -18,10 +22,12 @@ function Frame({ children, style }: { children: ReactNode; style?: CSSProperties
         width: "100%",
         height: "100%",
         boxSizing: "border-box",
-        background: t.bg,
+        backgroundColor: t.bg,
+        backgroundImage: glow
+          ? "radial-gradient(circle at 100% 0%, rgba(124,58,237,0.22), rgba(124,58,237,0) 50%)"
+          : undefined,
         border: `1px solid ${t.line}`,
         borderRadius: 18,
-        position: "relative",
         overflow: "hidden",
         fontFamily: sans,
         color: t.text,
@@ -33,125 +39,265 @@ function Frame({ children, style }: { children: ReactNode; style?: CSSProperties
   );
 }
 
-function Label({ children, color = t.faint }: { children: ReactNode; color?: string }) {
+function Kbd({ children }: { children: ReactNode }) {
   return (
-    <div style={{ display: "flex", fontFamily: mono, fontSize: 12, letterSpacing: 1.5, color, textTransform: "uppercase" }}>
+    <div
+      style={{
+        display: "flex",
+        padding: "2px 7px",
+        borderRadius: 5,
+        border: "1px solid #2e2c35",
+        background: t.row,
+        fontFamily: mono,
+        fontSize: 10,
+        color: t.muted,
+      }}
+    >
       {children}
     </div>
   );
 }
 
-function Dot({ color, size = 8, glow = false }: { color: string; size?: number; glow?: boolean }) {
+function Dot({ color, size = 7 }: { color: string; size?: number }) {
+  return <div style={{ width: size, height: size, borderRadius: size, background: color }} />;
+}
+
+function GroupLabel({ children }: { children: ReactNode }) {
+  return (
+    <div style={{ display: "flex", fontFamily: mono, fontSize: 11, letterSpacing: 1, color: t.faint }}>
+      {children}
+    </div>
+  );
+}
+
+function SearchIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24">
+      <circle cx="11" cy="11" r="7" fill="none" stroke={t.muted} strokeWidth="2" />
+      <path d="M16.5 16.5L21 21" stroke={t.muted} strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function Lock({ size = 11 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24">
+      <rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="none" stroke={t.accent} strokeWidth="2.2" />
+      <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" fill="none" stroke={t.accent} strokeWidth="2.2" />
+    </svg>
+  );
+}
+
+function Star({ filled }: { filled: boolean }) {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24">
+      <path
+        d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"
+        fill={filled ? t.accent : "none"}
+        stroke={filled ? t.accent : t.muted}
+        strokeWidth="1.9"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** The search row that tops each card: icon, query text, optional caret, key hints. */
+function SearchBar({ query, keys, caret = false, big = false }: { query: string; keys: string[]; caret?: boolean; big?: boolean }) {
   return (
     <div
       style={{
+        display: "flex",
+        alignItems: "center",
+        gap: 12,
+        padding: "0 22px",
+        height: big ? 56 : 48,
+        borderBottom: `1px solid ${t.line}`,
+      }}
+    >
+      <SearchIcon />
+      <div style={{ display: "flex", alignItems: "center", flex: 1, fontSize: big ? 17 : 15 }}>
+        <span style={{ color: t.text }}>{query}</span>
+        {caret && <div style={{ width: 2, height: big ? 20 : 17, marginLeft: 2, background: t.blink }} />}
+      </div>
+      {keys.map((k) => (
+        <Kbd key={k}>{k}</Kbd>
+      ))}
+    </div>
+  );
+}
+
+function initials(name: string) {
+  const caps = name.match(/[A-Z0-9]/g) ?? [];
+  return (caps.length >= 2 ? caps.slice(0, 2).join("") : name.slice(0, 2)).toUpperCase();
+}
+
+function Badge({ children, size = 24 }: { children: ReactNode; size?: number }) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
         width: size,
         height: size,
-        borderRadius: size,
-        background: color,
-        boxShadow: glow ? `0 0 10px ${color}` : undefined,
+        borderRadius: size / 4,
+        background: "#1a1820",
+        border: "1px solid #2a2633",
+        fontFamily: mono,
+        fontSize: size * 0.38,
+        color: t.accent,
       }}
-    />
+    >
+      {children}
+    </div>
   );
 }
 
 /* ---------------------------------- header --------------------------------- */
 
-const headerBg =
-  "data:image/svg+xml;base64," +
-  Buffer.from(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="300">
-      <defs>
-        <pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse">
-          <path d="M40 0H0V40" fill="none" stroke="#232327" stroke-opacity="0.45"/>
-        </pattern>
-        <radialGradient id="r" cx="0.85" cy="0.2" r="0.55">
-          <stop offset="0" stop-color="#c6f432" stop-opacity="0.13"/>
-          <stop offset="1" stop-color="#c6f432" stop-opacity="0"/>
-        </radialGradient>
-      </defs>
-      <rect width="840" height="300" fill="${t.bg}"/>
-      <rect width="840" height="300" fill="url(#g)"/>
-      <rect width="840" height="300" fill="url(#r)"/>
-    </svg>`,
-  ).toString("base64");
-
 export function Header({ d }: { d: ProfileData }) {
-  const site = d.blog.replace(/^https?:\/\//, "").replace(/\/$/, "");
+  const items = [
+    { group: "PERSON", key: "me", title: d.name, sub: config.role, active: true },
+    ...d.featured.slice(0, 3).map((r, i) => ({
+      group: i === 0 ? "PROJECTS" : undefined,
+      key: r.name,
+      title: r.name,
+      sub: r.short ?? r.meta ?? "",
+      lock: r.private,
+    })),
+  ] as { group?: string; key: string; title: string; sub: string; active?: boolean; lock?: boolean }[];
+
   return (
-    <Frame
-      style={{
-        padding: "44px 48px",
-        flexDirection: "row",
-        alignItems: "center",
-        // Grid + glow as one pre-built SVG image: cheaper than Satori's gradient patterns.
-        backgroundImage: `url(${headerBg})`,
-        backgroundSize: "100% 100%",
-      }}
-    >
-      <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          <div style={{ display: "flex", fontFamily: mono, fontSize: 14, color: t.muted }}>~/{d.login}</div>
+    <Frame glow>
+      <SearchBar query={config.query} keys={["CTRL", "K"]} caret big />
+      <div style={{ display: "flex", flex: 1 }}>
+        <div style={{ display: "flex", flexDirection: "column", width: 480, padding: "8px 10px", borderRight: `1px solid ${t.line}` }}>
+          {items.map((it) => (
+            <div key={it.key} style={{ display: "flex", flexDirection: "column" }}>
+              {it.group && (
+                <div style={{ display: "flex", padding: "8px 12px 4px" }}>
+                  <GroupLabel>{it.group}</GroupLabel>
+                </div>
+              )}
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 12,
+                  padding: "0 12px",
+                  height: 40,
+                  borderRadius: 9,
+                  background: it.active ? "rgba(167,139,250,0.12)" : "transparent",
+                  border: it.active ? "1px solid rgba(167,139,250,0.28)" : "1px solid transparent",
+                }}
+              >
+                {it.active ? (
+                  <img src={d.avatar} width={24} height={24} style={{ borderRadius: 6 }} />
+                ) : (
+                  <Badge>{initials(it.title)}</Badge>
+                )}
+                <span style={{ fontSize: 14, color: t.text }}>{it.title}</span>
+                {it.lock && <Lock />}
+                <span style={{ fontSize: 13, color: t.faint, flex: 1 }}>{it.sub}</span>
+                {it.active && <Kbd>ENTER</Kbd>}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", flex: 1 }}>
+          <div style={{ display: "flex", padding: 3, borderRadius: 999, backgroundImage: `linear-gradient(135deg, ${t.accent}, ${t.accent2})` }}>
+            <img src={d.avatar} width={92} height={92} style={{ borderRadius: 999, border: `3px solid ${t.bg}` }} />
+          </div>
+          <div style={{ display: "flex", marginTop: 14, fontFamily: display, fontWeight: 700, fontSize: 26, letterSpacing: -0.8 }}>
+            {d.name}
+          </div>
+          <div style={{ display: "flex", marginTop: 4, fontSize: 13, color: t.muted }}>{site(d)}</div>
           {config.available && (
             <div
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: 8,
-                padding: "5px 12px",
+                gap: 7,
+                marginTop: 14,
+                padding: "4px 11px",
                 borderRadius: 999,
-                border: `1px solid rgba(198,244,50,0.35)`,
-                background: "rgba(198,244,50,0.07)",
+                background: "rgba(167,139,250,0.1)",
                 fontFamily: mono,
-                fontSize: 12,
+                fontSize: 11,
                 color: t.accent,
               }}
             >
-              <Dot color={t.accent} size={7} />
+              <Dot color={t.accent} size={6} />
               open to work
             </div>
           )}
         </div>
+      </div>
+    </Frame>
+  );
+}
 
-        <div
-          style={{
-            display: "flex",
-            marginTop: 18,
-            fontFamily: display,
-            fontWeight: 700,
-            fontSize: 64,
-            letterSpacing: -2.5,
-            lineHeight: 1,
-          }}
-        >
-          {d.name}
-          <span style={{ color: t.accent }}>.</span>
-        </div>
-        <div style={{ display: "flex", marginTop: 14, fontSize: 20, fontWeight: 500, color: t.text }}>
-          {config.role}
-        </div>
-        <div style={{ display: "flex", marginTop: 8, fontSize: 15, color: t.muted, maxWidth: 520, lineHeight: 1.5 }}>
-          {config.tagline}
-        </div>
+/* --------------------------------- project --------------------------------- */
 
-        {site && (
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 26 }}>
-            <div style={{ width: 18, height: 2, background: t.accent }} />
-            <div style={{ display: "flex", fontFamily: mono, fontSize: 14, color: t.text }}>{site}</div>
+function clip(s: string, n: number) {
+  return s.length > n ? s.slice(0, n - 1).trimEnd() + "..." : s;
+}
+
+export function Project({ r, index }: { r: Repo; index: number }) {
+  const pushed = new Date(r.pushed_at).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+  const active = index === 0;
+  return (
+    <Frame
+      glow={active}
+      style={{
+        padding: "22px 24px",
+        border: active ? "1px solid rgba(167,139,250,0.35)" : `1px solid ${t.line}`,
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: 12, height: 32 }}>
+        <Badge size={32}>{initials(r.name)}</Badge>
+        <div style={{ display: "flex", fontFamily: display, fontWeight: 700, fontSize: 22, letterSpacing: -0.6, flex: 1 }}>
+          {r.name}
+        </div>
+        {r.private ? (
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              padding: "3px 9px 3px 7px",
+              borderRadius: 999,
+              border: "1px solid rgba(167,139,250,0.3)",
+              fontFamily: mono,
+              fontSize: 11,
+              color: t.accent,
+            }}
+          >
+            <Lock size={12} />
+            private
+          </div>
+        ) : (
+          <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: mono, fontSize: 12, color: t.muted }}>
+            <Star filled={r.stargazers_count > 0} />
+            {String(r.stargazers_count)}
           </div>
         )}
       </div>
 
-      <div
-        style={{
-          display: "flex",
-          padding: 5,
-          borderRadius: 999,
-          border: `1px solid ${t.line}`,
-          background: t.panel,
-        }}
-      >
-        <img src={d.avatar} width={164} height={164} style={{ borderRadius: 999 }} />
+      <div style={{ display: "flex", marginTop: 14, fontSize: 14, lineHeight: 1.55, color: t.muted, height: 44 }}>
+        {clip(r.description ?? "No description yet.", 92)}
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: "auto", fontSize: 12 }}>
+        {r.language && <Dot color={t.accent} />}
+        {r.language && <span style={{ color: t.text, fontSize: 13 }}>{r.language}</span>}
+        <span style={{ color: t.faint, fontFamily: mono, marginLeft: r.language ? 8 : 0, flex: 1 }}>
+          {r.meta ?? `updated ${pushed}`}
+        </span>
+        <span style={{ color: t.faint, fontFamily: mono, fontSize: 10 }}>open</span>
+        <Kbd>ENTER</Kbd>
       </div>
     </Frame>
   );
@@ -159,13 +305,7 @@ export function Header({ d }: { d: ProfileData }) {
 
 /* --------------------------------- activity -------------------------------- */
 
-const levelColor = [
-  "#17171a",
-  "rgba(198,244,50,0.28)",
-  "rgba(198,244,50,0.50)",
-  "rgba(198,244,50,0.75)",
-  "#c6f432",
-];
+const levelColor = ["#17161b", "rgba(167,139,250,0.30)", "rgba(167,139,250,0.52)", "rgba(167,139,250,0.78)", t.accent];
 
 function weeks(days: Day[]) {
   if (!days.length) return [] as (Day | null)[][];
@@ -180,13 +320,11 @@ function weeks(days: Day[]) {
   return out.slice(-53);
 }
 
-function Stat({ value, label }: { value: string | number; label: string }) {
+function Stat({ value, label }: { value: string; label: string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6, flex: 1 }}>
-      <div style={{ display: "flex", fontFamily: display, fontWeight: 700, fontSize: 36, letterSpacing: -1 }}>
-        {String(value)}
-      </div>
-      <Label>{label}</Label>
+      <div style={{ display: "flex", fontFamily: display, fontWeight: 700, fontSize: 32, letterSpacing: -1 }}>{value}</div>
+      <GroupLabel>{label}</GroupLabel>
     </div>
   );
 }
@@ -196,129 +334,45 @@ export function Activity({ d }: { d: ProfileData }) {
   const cell = 11.5;
   const gap = 3;
   const step = cell + gap;
-  const gridW = t.width - 64 - 2; // card width minus padding and border
+  const gridW = t.width - 48 - 2;
   const colStep = (gridW - cell) / Math.max(cols.length - 1, 1);
-  const activeDays = d.contributions.days.filter((x) => x.count > 0).length;
+  const top = d.languages[0];
   return (
-    <Frame style={{ padding: "32px 32px 30px" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <Label color={t.muted}>Activity / last 12 months</Label>
-        <Label>github.com/{d.login}</Label>
-      </div>
+    <Frame>
+      <SearchBar query="activity, last 12 months" keys={["TAB"]} />
+      <div style={{ display: "flex", flexDirection: "column", padding: "20px 24px 24px" }}>
+        <div style={{ display: "flex" }}>
+          <Stat value={String(d.featured.length)} label="SHIPPED" />
+          <Stat value={String(d.repos.length)} label="PUBLIC REPOS" />
+          <Stat value={String(d.stars)} label="STARS" />
+          <Stat value={top ? `${Math.round(top.pct)}%` : "-"} label={top ? top.name.toUpperCase() : "TOP LANGUAGE"} />
+        </div>
 
-      <div style={{ display: "flex", marginTop: 24, paddingBottom: 24, borderBottom: `1px solid ${t.line}` }}>
-        <Stat value={d.contributions.total} label="contributions" />
-        <Stat value={activeDays} label="active days" />
-        <Stat value={d.repos.length} label="original repos" />
-        <Stat value={d.stars} label="stars earned" />
-      </div>
+        {/* One plain SVG instead of 371 rounded divs: Satori would emit a <mask> per cell. */}
+        <svg width={gridW} height={7 * step - gap} viewBox={`0 0 ${gridW} ${7 * step - gap}`} style={{ marginTop: 22 }}>
+          {cols.flatMap((w, i) =>
+            w.map((day, j) =>
+              day ? (
+                <rect key={`${i}-${j}`} x={i * colStep} y={j * step} width={cell} height={cell} rx={3} fill={levelColor[day.level]} />
+              ) : null,
+            ),
+          )}
+        </svg>
 
-      {/* One plain SVG instead of 371 rounded divs: Satori would emit a <mask> per cell. */}
-      <svg width={gridW} height={7 * step - gap} viewBox={`0 0 ${gridW} ${7 * step - gap}`} style={{ marginTop: 24 }}>
-        {cols.flatMap((w, i) =>
-          w.map((day, j) =>
-            day ? (
-              <rect
-                key={`${i}-${j}`}
-                x={i * colStep}
-                y={j * step}
-                width={cell}
-                height={cell}
-                rx={3}
-                fill={levelColor[day.level]}
-              />
-            ) : null,
-          ),
-        )}
-      </svg>
-
-      <div style={{ display: "flex", marginTop: 28, height: 8, borderRadius: 8, overflow: "hidden", gap: 3 }}>
-        {d.languages.map((l) => (
-          <div key={l.name} style={{ width: `${l.pct}%`, height: 8, background: langColors[l.name] ?? t.faint }} />
-        ))}
-      </div>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 22, marginTop: 14 }}>
-        {d.languages.map((l) => (
-          <div key={l.name} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
-            <Dot color={langColors[l.name] ?? t.faint} />
-            <span style={{ color: t.text }}>{l.name}</span>
-            <span style={{ color: t.faint, fontFamily: mono, fontSize: 12 }}>{l.pct.toFixed(1)}%</span>
-          </div>
-        ))}
-      </div>
-    </Frame>
-  );
-}
-
-/* --------------------------------- project --------------------------------- */
-
-function clip(s: string, n: number) {
-  return s.length > n ? s.slice(0, n - 1).trimEnd() + "..." : s;
-}
-
-export function Project({ r, index }: { r: Repo; index: number }) {
-  const pushed = new Date(r.pushed_at).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
-  return (
-    <Frame style={{ padding: "26px 28px", background: t.panel }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", height: 24 }}>
-        <Label>{`0${index + 1} / project`}</Label>
-        {r.private ? (
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "4px 10px 4px 8px",
-              borderRadius: 999,
-              border: `1px solid ${t.line}`,
-              fontFamily: mono,
-              fontSize: 11,
-              color: t.muted,
-            }}
-          >
-            <svg width="13" height="13" viewBox="0 0 24 24">
-              <rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="none" stroke={t.accent} strokeWidth="1.9" />
-              <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" fill="none" stroke={t.accent} strokeWidth="1.9" strokeLinecap="round" />
-              <circle cx="12" cy="15.6" r="1.4" fill={t.accent} />
-            </svg>
-            private
-          </div>
-        ) : (
-          <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: mono, fontSize: 12, color: t.muted }}>
-            <svg width="13" height="13" viewBox="0 0 24 24">
-              <path
-                d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"
-                fill={r.stargazers_count ? t.accent : "none"}
-                stroke={r.stargazers_count ? t.accent : t.muted}
-                strokeWidth="1.8"
-                strokeLinejoin="round"
-              />
-            </svg>
-            {String(r.stargazers_count)}
-          </div>
-        )}
-      </div>
-      <div
-        style={{
-          display: "flex",
-          marginTop: 16,
-          fontFamily: display,
-          fontWeight: 700,
-          fontSize: 26,
-          letterSpacing: -0.8,
-        }}
-      >
-        {r.name}
-      </div>
-      <div style={{ display: "flex", marginTop: 8, fontSize: 14, lineHeight: 1.55, color: t.muted, height: 44 }}>
-        {clip(r.description ?? "No description yet.", 92)}
-      </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 18, fontSize: 13 }}>
-        {r.language && <Dot color={langColors[r.language] ?? t.faint} />}
-        {r.language && <span style={{ color: t.text }}>{r.language}</span>}
-        <span style={{ color: t.faint, fontFamily: mono, fontSize: 12, marginLeft: r.language ? 10 : 0 }}>
-          {r.meta ?? `updated ${pushed}`}
-        </span>
+        <div style={{ display: "flex", marginTop: 24, height: 8, borderRadius: 8, overflow: "hidden", gap: 3 }}>
+          {d.languages.map((l, i) => (
+            <div key={l.name} style={{ width: `${l.pct}%`, height: 8, background: langShades[i % langShades.length] }} />
+          ))}
+        </div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 22, marginTop: 14 }}>
+          {d.languages.map((l, i) => (
+            <div key={l.name} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+              <Dot color={langShades[i % langShades.length]} />
+              <span style={{ color: t.text }}>{l.name}</span>
+              <span style={{ color: t.faint, fontFamily: mono, fontSize: 12 }}>{l.pct.toFixed(1)}%</span>
+            </div>
+          ))}
+        </div>
       </div>
     </Frame>
   );
@@ -328,21 +382,13 @@ export function Project({ r, index }: { r: Repo; index: number }) {
 
 export function Stack() {
   return (
-    <Frame style={{ padding: "30px 32px" }}>
-      <Label color={t.muted}>Toolbox</Label>
-      <div style={{ display: "flex", flexDirection: "column", marginTop: 10 }}>
-        {config.stack.map((g, i) => (
-          <div
-            key={g.group}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              padding: "14px 0",
-              borderTop: i ? `1px solid ${t.line}` : "none",
-            }}
-          >
-            <div style={{ display: "flex", width: 150, fontFamily: mono, fontSize: 13, color: t.faint }}>
-              {g.group.toLowerCase()}
+    <Frame>
+      <SearchBar query="toolbox" keys={["ESC"]} />
+      <div style={{ display: "flex", flexDirection: "column", padding: "8px 10px 12px" }}>
+        {config.stack.map((g) => (
+          <div key={g.group} style={{ display: "flex", alignItems: "center", padding: "11px 12px" }}>
+            <div style={{ display: "flex", width: 140 }}>
+              <GroupLabel>{g.group.toUpperCase()}</GroupLabel>
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
               {g.items.map((it) => (
@@ -350,10 +396,10 @@ export function Stack() {
                   key={it}
                   style={{
                     display: "flex",
-                    padding: "6px 13px",
-                    borderRadius: 999,
-                    border: `1px solid ${t.line}`,
-                    background: t.panel,
+                    padding: "5px 12px",
+                    borderRadius: 8,
+                    border: "1px solid #26232e",
+                    background: t.row,
                     fontSize: 13,
                     color: t.text,
                   }}
