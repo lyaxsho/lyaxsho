@@ -11,9 +11,9 @@ export type Featured = {
 
 export const config = {
   login: "lyaxsho",
-  role: "Full-stack developer · AI",
-  tagline: "Solving practical problems to make the world an easier place to live.",
-  query: "who is lyaxsho", // typed into the header's search bar
+  role: "Software developer · CS @ MUJ",
+  tagline: "I make useful things, from AI tools to small web apps.",
+  query: "who is lyaxsh", // typed into the header's search bar
   available: true,
   // Project cards, in order. A plain name is one of your repos; "owner/repo" pulls from
   // another account. Fields given here override (or, for private repos, replace) the API data.
@@ -21,21 +21,38 @@ export const config = {
     {
       repo: "craxlexi/mujxyz",
       name: "AB/0",
-      description: "Better SLCM for MUJ: instant marks alerts, SGPA/CGPA calculator, attendance, timetable.",
+      description: "Watches MUJ SLCM for new marks and grades, sends instant alerts and works out your CGPA.",
       short: "MUJ marks tracker",
-      language: "TypeScript",
+      language: "Next.js",
       meta: "abzero.app",
       private: true,
     },
-    { repo: "VoidBox", short: "private file & note sharing" },
-    { repo: "rephraserai", short: "AI rewriting & translation" },
-    { repo: "status", short: "password-protected timeline" },
+    {
+      repo: "VoidBox",
+      description: "Privacy-first file & note sharing on Telegram: AES-256, expiring links, in-browser previews.",
+      short: "encrypted sharing on Telegram",
+      meta: "voidbox.lyaxsh.com",
+    },
+    {
+      repo: "rephraserai",
+      name: "RephraserAI",
+      description: "Rewrite, summarize, expand, shorten, translate (40+ languages) and search text with GPT-4.",
+      short: "AI rewriting & translation",
+      meta: "rephraserai.netlify.app",
+    },
+    {
+      repo: "status",
+      description: "Password-protected timeline with an admin console. Next.js, Prisma and shadcn/ui.",
+      short: "private timeline app",
+    },
   ] as Featured[],
+  // From the resume plus what the repos actually use.
   stack: [
-    { group: "Languages", items: ["TypeScript", "JavaScript", "Python", "SQL"] },
-    { group: "Frontend", items: ["React", "Next.js", "Tailwind CSS"] },
-    { group: "Backend", items: ["Node.js", "Prisma", "PostgreSQL", "REST"] },
-    { group: "AI", items: ["LLM APIs", "Prompt design", "Telegram bots"] },
+    { group: "Languages", items: ["TypeScript", "JavaScript", "Python", "Java", "C"] },
+    { group: "Frontend", items: ["React", "Next.js", "Vite", "Tailwind CSS", "Framer Motion", "shadcn/ui"] },
+    { group: "Backend", items: ["Node.js", "Express", "Prisma", "PostgreSQL", "MongoDB", "Supabase"] },
+    { group: "Automation & AI", items: ["Telethon", "Telegram Bot API", "OpenAI API", "REST APIs"] },
+    { group: "Ship", items: ["Vercel", "Netlify", "Git & GitHub"] },
   ],
 };
 

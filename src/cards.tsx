@@ -387,7 +387,7 @@ export function Stack() {
       <div style={{ display: "flex", flexDirection: "column", padding: "8px 10px 12px" }}>
         {config.stack.map((g) => (
           <div key={g.group} style={{ display: "flex", alignItems: "center", padding: "11px 12px" }}>
-            <div style={{ display: "flex", width: 140 }}>
+            <div style={{ display: "flex", width: 170 }}>
               <GroupLabel>{g.group.toUpperCase()}</GroupLabel>
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
