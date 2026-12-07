@@ -57,6 +57,25 @@ function Dot({ color, size = 8, glow = false }: { color: string; size?: number; 
 
 /* ---------------------------------- header --------------------------------- */
 
+const headerBg =
+  "data:image/svg+xml;base64," +
+  Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="300">
+      <defs>
+        <pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M40 0H0V40" fill="none" stroke="#232327" stroke-opacity="0.45"/>
+        </pattern>
+        <radialGradient id="r" cx="0.85" cy="0.2" r="0.55">
+          <stop offset="0" stop-color="#c6f432" stop-opacity="0.13"/>
+          <stop offset="1" stop-color="#c6f432" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <rect width="840" height="300" fill="${t.bg}"/>
+      <rect width="840" height="300" fill="url(#g)"/>
+      <rect width="840" height="300" fill="url(#r)"/>
+    </svg>`,
+  ).toString("base64");
+
 export function Header({ d }: { d: ProfileData }) {
   const site = d.blog.replace(/^https?:\/\//, "").replace(/\/$/, "");
   return (
@@ -65,14 +84,9 @@ export function Header({ d }: { d: ProfileData }) {
         padding: "44px 48px",
         flexDirection: "row",
         alignItems: "center",
-        // Layers live on the frame itself so content always paints above them.
-        backgroundColor: t.bg,
-        backgroundImage: [
-          "radial-gradient(circle at 85% 20%, rgba(198,244,50,0.14), rgba(198,244,50,0) 45%)",
-          "linear-gradient(rgba(35,35,39,0.45) 1px, transparent 1px)",
-          "linear-gradient(90deg, rgba(35,35,39,0.45) 1px, transparent 1px)",
-        ].join(", "),
-        backgroundSize: "100% 100%, 40px 40px, 40px 40px",
+        // Grid + glow as one pre-built SVG image: cheaper than Satori's gradient patterns.
+        backgroundImage: `url(${headerBg})`,
+        backgroundSize: "100% 100%",
       }}
     >
       <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
@@ -93,7 +107,7 @@ export function Header({ d }: { d: ProfileData }) {
                 color: t.accent,
               }}
             >
-              <Dot color={t.accent} size={7} glow />
+              <Dot color={t.accent} size={7} />
               open to work
             </div>
           )}
@@ -135,7 +149,6 @@ export function Header({ d }: { d: ProfileData }) {
           borderRadius: 999,
           border: `1px solid ${t.line}`,
           background: t.panel,
-          boxShadow: "0 0 0 6px rgba(198,244,50,0.04)",
         }}
       >
         <img src={d.avatar} width={164} height={164} style={{ borderRadius: 999 }} />
@@ -182,6 +195,9 @@ export function Activity({ d }: { d: ProfileData }) {
   const cols = weeks(d.contributions.days);
   const cell = 11.5;
   const gap = 3;
+  const step = cell + gap;
+  const gridW = t.width - 64 - 2; // card width minus padding and border
+  const colStep = (gridW - cell) / Math.max(cols.length - 1, 1);
   const activeDays = d.contributions.days.filter((x) => x.count > 0).length;
   return (
     <Frame style={{ padding: "32px 32px 30px" }}>
@@ -197,23 +213,24 @@ export function Activity({ d }: { d: ProfileData }) {
         <Stat value={d.stars} label="stars earned" />
       </div>
 
-      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 24 }}>
-        {cols.map((w, i) => (
-          <div key={i} style={{ display: "flex", flexDirection: "column", gap }}>
-            {w.map((day, j) => (
-              <div
-                key={j}
-                style={{
-                  width: cell,
-                  height: cell,
-                  borderRadius: 3,
-                  background: day ? levelColor[day.level] : "transparent",
-                }}
+      {/* One plain SVG instead of 371 rounded divs: Satori would emit a <mask> per cell. */}
+      <svg width={gridW} height={7 * step - gap} viewBox={`0 0 ${gridW} ${7 * step - gap}`} style={{ marginTop: 24 }}>
+        {cols.flatMap((w, i) =>
+          w.map((day, j) =>
+            day ? (
+              <rect
+                key={`${i}-${j}`}
+                x={i * colStep}
+                y={j * step}
+                width={cell}
+                height={cell}
+                rx={3}
+                fill={levelColor[day.level]}
               />
-            ))}
-          </div>
-        ))}
-      </div>
+            ) : null,
+          ),
+        )}
+      </svg>
 
       <div style={{ display: "flex", marginTop: 28, height: 8, borderRadius: 8, overflow: "hidden", gap: 3 }}>
         {d.languages.map((l) => (
