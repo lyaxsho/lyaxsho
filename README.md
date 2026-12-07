@@ -18,5 +18,3 @@
   <a href="mailto:contact@lyaxsh.com">contact@lyaxsh.com</a> ·
   source: <a href="https://github.com/lyaxsho/VoidBox">VoidBox</a>, <a href="https://github.com/lyaxsho/rephraserai">RephraserAI</a>
 </p>
-
-<sub>Cards are React components rendered to SVG with <a href="https://github.com/vercel/satori">Satori</a> and refreshed daily by a GitHub Action.</sub>
