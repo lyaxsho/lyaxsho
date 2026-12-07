@@ -4,7 +4,8 @@
   "description": "GitHub profile README cards rendered with React + Satori",
   "scripts": {
     "render": "tsx src/render.tsx",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "capture": "node scripts/capture.mjs"
   },
   "type": "module",
   "dependencies": {
@@ -19,7 +20,10 @@
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^26.6.11",
+    "@types/pngjs": "^6.0.5",
     "@types/react": "^19.3.3",
+    "playwright-core": "^1.65.2",
+    "pngjs": "^7.0.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },

@@ -7,7 +7,11 @@ export type Featured = {
   language?: string;
   meta?: string; // replaces the "updated <date>" footer
   private?: boolean; // shows a lock instead of the star count
-  icon?: string; // logo file in icons/ (png or svg); falls back to initials
+  icon?: string; // square favicon in icons/ (png or svg); falls back to initials
+  logo?: string; // wordmark shown instead of the name (media/, from `npm run capture`)
+  logoHeight?: number; // px on the card
+  screenshot?: string; // blurred card background (media/)
+  crop?: [x: number, y: number, w: number, h: number]; // region of the screenshot to show
 };
 
 export const config = {
@@ -28,6 +32,10 @@ export const config = {
       meta: "abzero.app",
       private: true,
       icon: "icons/abzero.png",
+      logo: "media/abzero-logo.png",
+      logoHeight: 26,
+      screenshot: "media/abzero.png",
+      crop: [300, 300, 1140, 560],
     },
     {
       repo: "VoidBox",
@@ -35,6 +43,10 @@ export const config = {
       short: "encrypted sharing on Telegram",
       meta: "voidbox.lyaxsh.com",
       icon: "icons/voidbox.png",
+      logo: "media/voidbox-logo.png",
+      logoHeight: 44,
+      screenshot: "media/voidbox.png",
+      crop: [60, 170, 860, 420],
     },
     {
       repo: "rephraserai",
@@ -43,6 +55,10 @@ export const config = {
       short: "AI rewriting & translation",
       meta: "rephraserai.netlify.app",
       icon: "icons/rephraserai.svg",
+      logo: "media/rephraserai-logo.png",
+      logoHeight: 22,
+      screenshot: "media/rephraserai.png",
+      crop: [290, 390, 860, 420],
     },
     {
       repo: "status",

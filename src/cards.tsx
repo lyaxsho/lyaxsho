@@ -289,16 +289,31 @@ export function Project({ r, index }: { r: Repo; index: number }) {
   const active = index === 0;
   return (
     <Frame
-      glow={active}
+      glow={active && !r.background}
       style={{
         padding: "22px 24px",
         border: active ? "1px solid rgba(167,139,250,0.35)" : `1px solid ${t.line}`,
+        ...(r.background
+          ? {
+              // Pre-blurred screenshot under a scrim that is darkest behind the text.
+              backgroundImage: [
+                "linear-gradient(90deg, rgba(12,12,14,0.92) 0%, rgba(12,12,14,0.74) 42%, rgba(12,12,14,0.30) 100%)",
+                active ? "radial-gradient(circle at 100% 0%, rgba(124,58,237,0.30), rgba(124,58,237,0) 55%)" : "linear-gradient(transparent, transparent)",
+                `url(${r.background})`,
+              ].join(", "),
+              backgroundSize: "100% 100%, 100% 100%, 100% 100%",
+            }
+          : {}),
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 12, height: 32 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, height: 44 }}>
         <Badge size={32} icon={r.icon}>{initials(r.name)}</Badge>
-        <div style={{ display: "flex", fontFamily: display, fontWeight: 700, fontSize: 22, letterSpacing: -0.6, flex: 1 }}>
-          {r.name}
+        <div style={{ display: "flex", alignItems: "center", flex: 1 }}>
+          {r.logo ? (
+            <img src={r.logo.src} width={r.logo.width} height={r.logo.height} />
+          ) : (
+            <div style={{ display: "flex", fontFamily: display, fontWeight: 700, fontSize: 22, letterSpacing: -0.6 }}>{r.name}</div>
+          )}
         </div>
         {r.private ? (
           <div
@@ -325,7 +340,7 @@ export function Project({ r, index }: { r: Repo; index: number }) {
         )}
       </div>
 
-      <div style={{ display: "flex", marginTop: 14, fontSize: 14, lineHeight: 1.55, color: t.muted, height: 44 }}>
+      <div style={{ display: "flex", marginTop: 10, fontSize: 14, lineHeight: 1.55, color: "#a9a9b2", height: 44 }}>
         {clip(r.description ?? "No description yet.", 92)}
       </div>
 
@@ -335,7 +350,7 @@ export function Project({ r, index }: { r: Repo; index: number }) {
         <span style={{ color: t.faint, fontFamily: mono, marginLeft: r.language ? 8 : 0, flex: 1 }}>
           {r.meta ?? `updated ${pushed}`}
         </span>
-        <span style={{ color: t.faint, fontFamily: mono, fontSize: 10 }}>open</span>
+        <span style={{ color: t.muted, fontFamily: mono, fontSize: 10 }}>open</span>
         <Kbd>ENTER</Kbd>
       </div>
     </Frame>

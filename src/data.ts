@@ -1,6 +1,7 @@
 // Pulls everything the cards need from GitHub's public endpoints.
 // Works without a token; set GITHUB_TOKEN to lift the 60 req/h rate limit.
 import { config } from "./config";
+import { blurredCover, sizedLogo } from "./media";
 
 const headers: Record<string, string> = {
   "User-Agent": "profile-readme-renderer",
@@ -27,6 +28,8 @@ export type Repo = {
   private?: boolean;
   short?: string;
   icon?: string; // data URI
+  logo?: { src: string; width: number; height: number };
+  background?: string; // data URI, already blurred
 };
 
 export type Day = { date: string; level: number; count: number };
@@ -100,6 +103,8 @@ async function featured(login: string, own: Repo[]): Promise<Repo[]> {
         private: f.private,
         short: f.short,
         icon: f.icon ? await fileToDataUri(f.icon) : undefined,
+        logo: f.logo ? await sizedLogo(f.logo, f.logoHeight ?? 26) : undefined,
+        background: f.screenshot ? await blurredCover(f.screenshot, 412, 200, f.crop) : undefined,
       };
     }),
   );
@@ -150,7 +155,9 @@ export async function loadData(): Promise<ProfileData> {
 export async function loadDataCached(file = ".cache/data.json"): Promise<ProfileData> {
   const fs = await import("node:fs/promises");
   try {
-    return JSON.parse(await fs.readFile(file, "utf-8"));
+    const d: ProfileData = JSON.parse(await fs.readFile(file, "utf-8"));
+    // Only GitHub data is cached; config + media are rebuilt so edits show up.
+    return { ...d, featured: await featured(d.login, d.repos) };
   } catch {
     const d = await loadData();
     await fs.mkdir(".cache", { recursive: true });
