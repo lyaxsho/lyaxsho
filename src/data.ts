@@ -26,6 +26,7 @@ export type Repo = {
   meta?: string;
   private?: boolean;
   short?: string;
+  icon?: string; // data URI
 };
 
 export type Day = { date: string; level: number; count: number };
@@ -70,6 +71,12 @@ async function contributions(login: string) {
   return { total, days };
 }
 
+async function fileToDataUri(path: string) {
+  const { readFile } = await import("node:fs/promises");
+  const type = path.endsWith(".svg") ? "image/svg+xml" : "image/png";
+  return `data:${type};base64,${(await readFile(path)).toString("base64")}`;
+}
+
 async function featured(login: string, own: Repo[]): Promise<Repo[]> {
   return Promise.all(
     config.featured.map(async (f) => {
@@ -92,6 +99,7 @@ async function featured(login: string, own: Repo[]): Promise<Repo[]> {
         meta: f.meta,
         private: f.private,
         short: f.short,
+        icon: f.icon ? await fileToDataUri(f.icon) : undefined,
       };
     }),
   );

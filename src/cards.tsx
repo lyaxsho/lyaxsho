@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
-import { config, langShades, theme as t } from "./config";
+import * as simpleIcons from "simple-icons";
+import { config, langShades, stackIcons, theme as t } from "./config";
 import type { Day, ProfileData, Repo } from "./data";
 
 // "Command palette" design: every card is a piece of a Ctrl+K launcher.
@@ -132,7 +133,10 @@ function initials(name: string) {
   return (caps.length >= 2 ? caps.slice(0, 2).join("") : name.slice(0, 2)).toUpperCase();
 }
 
-function Badge({ children, size = 24 }: { children: ReactNode; size?: number }) {
+function Badge({ children, size = 24, icon }: { children: ReactNode; size?: number; icon?: string }) {
+  if (icon) {
+    return <img src={icon} width={size} height={size} style={{ borderRadius: size / 4, border: "1px solid #2a2633" }} />;
+  }
   return (
     <div
       style={{
@@ -154,6 +158,40 @@ function Badge({ children, size = 24 }: { children: ReactNode; size?: number }) 
   );
 }
 
+/** Monochrome tech logo for a toolbox chip (Simple Icons, or a built-in glyph). */
+function TechIcon({ name, size = 14 }: { name: string; size?: number }) {
+  const key = stackIcons[name];
+  if (!key) return null;
+  if (key === "sparkle") {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24">
+        <path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z" fill={t.accent} />
+        <path d="M19 15l.9 2.6 2.6.9-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z" fill={t.accent} />
+      </svg>
+    );
+  }
+  if (key === "braces") {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24">
+        <path
+          d="M8 3H7a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h1M16 3h1a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-1"
+          fill="none"
+          stroke={t.accent}
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+  const icon = (simpleIcons as unknown as Record<string, { path: string } | undefined>)[key];
+  if (!icon) return null;
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24">
+      <path d={icon.path} fill={t.accent} />
+    </svg>
+  );
+}
+
 /* ---------------------------------- header --------------------------------- */
 
 export function Header({ d }: { d: ProfileData }) {
@@ -165,8 +203,9 @@ export function Header({ d }: { d: ProfileData }) {
       title: r.name,
       sub: r.short ?? r.meta ?? "",
       lock: r.private,
+      icon: r.icon,
     })),
-  ] as { group?: string; key: string; title: string; sub: string; active?: boolean; lock?: boolean }[];
+  ] as { group?: string; key: string; title: string; sub: string; active?: boolean; lock?: boolean; icon?: string }[];
 
   return (
     <Frame glow>
@@ -195,7 +234,7 @@ export function Header({ d }: { d: ProfileData }) {
                 {it.active ? (
                   <img src={d.avatar} width={24} height={24} style={{ borderRadius: 6 }} />
                 ) : (
-                  <Badge>{initials(it.title)}</Badge>
+                  <Badge icon={it.icon}>{initials(it.title)}</Badge>
                 )}
                 <span style={{ fontSize: 14, color: t.text }}>{it.title}</span>
                 {it.lock && <Lock />}
@@ -257,7 +296,7 @@ export function Project({ r, index }: { r: Repo; index: number }) {
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 12, height: 32 }}>
-        <Badge size={32}>{initials(r.name)}</Badge>
+        <Badge size={32} icon={r.icon}>{initials(r.name)}</Badge>
         <div style={{ display: "flex", fontFamily: display, fontWeight: 700, fontSize: 22, letterSpacing: -0.6, flex: 1 }}>
           {r.name}
         </div>
@@ -387,23 +426,26 @@ export function Stack() {
       <div style={{ display: "flex", flexDirection: "column", padding: "8px 10px 12px" }}>
         {config.stack.map((g) => (
           <div key={g.group} style={{ display: "flex", alignItems: "center", padding: "11px 12px" }}>
-            <div style={{ display: "flex", width: 170 }}>
+            <div style={{ display: "flex", width: 146 }}>
               <GroupLabel>{g.group.toUpperCase()}</GroupLabel>
             </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, flex: 1 }}>
               {g.items.map((it) => (
                 <div
                   key={it}
                   style={{
                     display: "flex",
-                    padding: "5px 12px",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "5px 10px 5px 9px",
                     borderRadius: 8,
                     border: "1px solid #26232e",
                     background: t.row,
-                    fontSize: 13,
+                    fontSize: 12.5,
                     color: t.text,
                   }}
                 >
+                  <TechIcon name={it} size={13} />
                   {it}
                 </div>
               ))}

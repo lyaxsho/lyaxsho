@@ -7,6 +7,7 @@ export type Featured = {
   language?: string;
   meta?: string; // replaces the "updated <date>" footer
   private?: boolean; // shows a lock instead of the star count
+  icon?: string; // logo file in icons/ (png or svg); falls back to initials
 };
 
 export const config = {
@@ -26,12 +27,14 @@ export const config = {
       language: "Next.js",
       meta: "abzero.app",
       private: true,
+      icon: "icons/abzero.png",
     },
     {
       repo: "VoidBox",
       description: "Privacy-first file & note sharing on Telegram: AES-256, expiring links, in-browser previews.",
       short: "encrypted sharing on Telegram",
       meta: "voidbox.lyaxsh.com",
+      icon: "icons/voidbox.png",
     },
     {
       repo: "rephraserai",
@@ -39,6 +42,7 @@ export const config = {
       description: "Rewrite, summarize, expand, shorten, translate (40+ languages) and search text with GPT-4.",
       short: "AI rewriting & translation",
       meta: "rephraserai.netlify.app",
+      icon: "icons/rephraserai.svg",
     },
     {
       repo: "status",
@@ -46,7 +50,7 @@ export const config = {
       short: "private timeline app",
     },
   ] as Featured[],
-  // From the resume plus what the repos actually use.
+  // From the resume plus what the repos actually use. Icons: see stackIcons below.
   stack: [
     { group: "Languages", items: ["TypeScript", "JavaScript", "Python", "Java", "C"] },
     { group: "Frontend", items: ["React", "Next.js", "Vite", "Tailwind CSS", "Framer Motion", "shadcn/ui"] },
@@ -54,6 +58,35 @@ export const config = {
     { group: "Automation & AI", items: ["Telethon", "Telegram Bot API", "OpenAI API", "REST APIs"] },
     { group: "Ship", items: ["Vercel", "Netlify", "Git & GitHub"] },
   ],
+};
+
+// Toolbox chip -> Simple Icons export name (npm "simple-icons"), or a built-in glyph:
+// "sparkle" for AI, "braces" for APIs. Chips without an entry show text only.
+export const stackIcons: Record<string, string> = {
+  TypeScript: "siTypescript",
+  JavaScript: "siJavascript",
+  Python: "siPython",
+  Java: "siOpenjdk",
+  C: "siC",
+  React: "siReact",
+  "Next.js": "siNextdotjs",
+  Vite: "siVite",
+  "Tailwind CSS": "siTailwindcss",
+  "Framer Motion": "siFramer",
+  "shadcn/ui": "siShadcnui",
+  "Node.js": "siNodedotjs",
+  Express: "siExpress",
+  Prisma: "siPrisma",
+  PostgreSQL: "siPostgresql",
+  MongoDB: "siMongodb",
+  Supabase: "siSupabase",
+  Telethon: "siTelegram",
+  "Telegram Bot API": "siTelegram",
+  "OpenAI API": "sparkle",
+  "REST APIs": "braces",
+  Vercel: "siVercel",
+  Netlify: "siNetlify",
+  "Git & GitHub": "siGithub",
 };
 
 export const theme = {
