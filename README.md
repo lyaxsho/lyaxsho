@@ -12,5 +12,3 @@
 <img src="./assets/activity.svg" alt="Contribution activity and top languages" width="100%" />
 
 <img src="./assets/stack.svg" alt="Toolbox: TypeScript, React, Next.js, Node.js, Python, Prisma, PostgreSQL" width="100%" />
-
-<sub>Cards are React components rendered to SVG with <a href="https://github.com/vercel/satori">Satori</a> and refreshed daily by a GitHub Action.</sub>
