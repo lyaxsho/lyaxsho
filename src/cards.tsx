@@ -374,11 +374,13 @@ function weeks(days: Day[]) {
   return out.slice(-53);
 }
 
-function Stat({ value, label }: { value: string; label: string }) {
+function Stat({ value, label, primary = false }: { value: number; label: string; primary?: boolean }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6, flex: 1 }}>
-      <div style={{ display: "flex", fontFamily: display, fontWeight: 700, fontSize: 32, letterSpacing: -1 }}>{value}</div>
-      <GroupLabel>{label}</GroupLabel>
+      <div style={{ display: "flex", alignItems: "flex-end", height: 54, fontFamily: display, fontWeight: 700, fontSize: primary ? 52 : 36, color: primary ? t.accent : t.text, letterSpacing: -1 }}>
+        {value.toLocaleString("en-US")}
+      </div>
+      <span style={{ color: t.muted, fontFamily: mono, fontSize: 12 }}>{label}</span>
     </div>
   );
 }
@@ -390,20 +392,21 @@ export function Activity({ d }: { d: ProfileData }) {
   const step = cell + gap;
   const gridW = t.width - 48 - 2;
   const colStep = (gridW - cell) / Math.max(cols.length - 1, 1);
-  const top = d.languages[0];
   return (
     <Frame>
-      <SearchBar query="activity, last 12 months" keys={["TAB"]} />
+      <SearchBar query="activity, last 12 months" keys={[]} />
       <div style={{ display: "flex", flexDirection: "column", padding: "20px 24px 24px" }}>
         <div style={{ display: "flex" }}>
-          <Stat value={String(d.featured.length)} label="SHIPPED" />
-          <Stat value={String(d.repos.length)} label="PUBLIC REPOS" />
-          <Stat value={String(d.stars)} label="STARS" />
-          <Stat value={top ? `${Math.round(top.pct)}%` : "-"} label={top ? top.name.toUpperCase() : "TOP LANGUAGE"} />
+          <Stat value={d.activity.commits} label="PUBLIC COMMITS" primary />
+          <Stat value={d.activity.repos} label="PUBLIC REPOS WITH COMMITS" />
+          <Stat value={d.activity.mergedPullRequests} label="PUBLIC PRS MERGED" />
         </div>
 
+        <span style={{ color: t.muted, fontFamily: mono, fontSize: 12, marginTop: 20 }}>
+          Contributions · {d.contributions.total.toLocaleString("en-US")}
+        </span>
         {/* One plain SVG instead of 371 rounded divs: Satori would emit a <mask> per cell. */}
-        <svg width={gridW} height={7 * step - gap} viewBox={`0 0 ${gridW} ${7 * step - gap}`} style={{ marginTop: 22 }}>
+        <svg width={gridW} height={7 * step - gap} viewBox={`0 0 ${gridW} ${7 * step - gap}`} style={{ marginTop: 9 }}>
           {cols.flatMap((w, i) =>
             w.map((day, j) =>
               day ? (

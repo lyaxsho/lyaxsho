@@ -9,7 +9,7 @@
   <a href="https://github.com/lyaxsho/status"><img src="./assets/project-4.svg" alt="status, password-protected timeline app" width="49%" /></a>
 </p>
 
-<img src="./assets/activity.svg" alt="Activity over the last 12 months and top languages" width="100%" />
+<img src="./assets/activity.svg" alt="Public commits, repositories with commits, and merged pull requests over the last 12 months, plus a contribution calendar and top languages" width="100%" />
 
 <img src="./assets/stack.svg" alt="Toolbox: TypeScript, JavaScript, Python, Java, C, React, Next.js, Node.js, Express, Prisma, PostgreSQL, MongoDB, Supabase, Telethon, OpenAI API" width="100%" />
 

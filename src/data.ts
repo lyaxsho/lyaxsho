@@ -45,6 +45,7 @@ export type ProfileData = {
   featured: Repo[];
   stars: number;
   languages: { name: string; pct: number }[];
+  activity: { commits: number; repos: number; mergedPullRequests: number };
   contributions: { total: number; days: Day[] };
 };
 
@@ -57,7 +58,9 @@ async function toDataUri(url: string) {
 }
 
 async function contributions(login: string) {
-  const html = await (await fetch(`https://github.com/users/${login}/contributions`, { headers })).text();
+  const response = await fetch(`https://github.com/users/${login}/contributions`);
+  if (!response.ok) throw new Error(`GitHub contribution calendar → ${response.status}`);
+  const html = await response.text();
   const total = Number(
     html.match(/([\d,]+)\s+contributions?\s+in the last year/)?.[1]?.replace(/,/g, "") ?? 0,
   );
@@ -71,7 +74,49 @@ async function contributions(login: string) {
     days.push({ date: m[1], level: Number(m[3]), count: counts.get(m[2]) ?? 0 });
   }
   days.sort((a, b) => a.date.localeCompare(b.date));
-  return { total, days };
+  if (!days.length) throw new Error("GitHub contribution calendar contained no days");
+  const start = new Date(`${days[days.length - 1].date}T00:00:00Z`);
+  const month = start.getUTCMonth();
+  start.setUTCFullYear(start.getUTCFullYear() - 1);
+  if (start.getUTCMonth() !== month) start.setUTCDate(0);
+  start.setUTCDate(start.getUTCDate() + 1);
+  const from = start.toISOString().slice(0, 10);
+  return { total, days: days.filter((day) => day.date >= from) };
+}
+
+type SearchResult<T> = { total_count: number; incomplete_results: boolean; items: T[] };
+type CommitHit = { sha: string; repository: { full_name: string; fork: boolean; private: boolean } };
+
+async function publicActivity(login: string, days: Day[]): Promise<ProfileData["activity"]> {
+  const range = `${days[0].date}..${days[days.length - 1].date}`;
+  const author = `author:${login} is:public`;
+  const search = <T>(resource: string, query: string, perPage: number, page = 1) =>
+    gh<SearchResult<T>>(`/search/${resource}?${new URLSearchParams({
+      q: `${author} ${query}`, per_page: String(perPage), page: String(page),
+    })}`);
+
+  const [firstPage, merged] = await Promise.all([
+    search<CommitHit>("commits", `author-date:${range}`, 100),
+    search<unknown>("issues", `is:pr is:merged merged:${range}`, 1),
+  ]);
+  // shortcut: Search exposes at most 1,000 hits per query. Split by date if the account reaches that limit.
+  if (firstPage.total_count > 1000) throw new Error("GitHub commit search exceeded 1,000 results");
+  const pages = [firstPage];
+  for (let page = 2; page <= Math.ceil(firstPage.total_count / 100); page++) {
+    pages.push(await search<CommitHit>("commits", `author-date:${range}`, 100, page));
+  }
+  if (merged.incomplete_results || pages.some((page) => page.incomplete_results)) {
+    throw new Error("GitHub returned incomplete activity search results");
+  }
+
+  const commits = new Set<string>();
+  const repos = new Set<string>();
+  for (const { sha, repository } of pages.flatMap((page) => page.items)) {
+    if (repository.private || repository.fork) continue;
+    commits.add(sha);
+    repos.add(repository.full_name);
+  }
+  return { commits: commits.size, repos: repos.size, mergedPullRequests: merged.total_count };
 }
 
 async function fileToDataUri(path: string) {
@@ -118,15 +163,17 @@ export async function loadData(): Promise<ProfileData> {
     contributions(login),
   ]);
   const repos = allRepos.filter((r) => !r.fork);
+  const activity = publicActivity(login, contrib.days);
 
   // Language share by bytes across original repos.
   const bytes = new Map<string, number>();
-  await Promise.all(
-    repos.map(async (r) => {
+  const [stats] = await Promise.all([
+    activity,
+    ...repos.map(async (r) => {
       const langs = await gh<Record<string, number>>(`/repos/${login}/${r.name}/languages`);
       for (const [k, v] of Object.entries(langs)) bytes.set(k, (bytes.get(k) ?? 0) + v);
     }),
-  );
+  ]);
   const sum = [...bytes.values()].reduce((a, b) => a + b, 0) || 1;
   let languages = [...bytes.entries()]
     .map(([name, b]) => ({ name, pct: (b / sum) * 100 }))
@@ -147,6 +194,7 @@ export async function loadData(): Promise<ProfileData> {
     featured: await featured(login, repos),
     stars: repos.reduce((a, r) => a + r.stargazers_count, 0),
     languages,
+    activity: stats,
     contributions: contrib,
   };
 }
@@ -156,6 +204,7 @@ export async function loadDataCached(file = ".cache/data.json"): Promise<Profile
   const fs = await import("node:fs/promises");
   try {
     const d: ProfileData = JSON.parse(await fs.readFile(file, "utf-8"));
+    if (!d.activity) throw new Error("Cached profile predates activity stats");
     // Only GitHub data is cached; config + media are rebuilt so edits show up.
     return { ...d, featured: await featured(d.login, d.repos) };
   } catch {
