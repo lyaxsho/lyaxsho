@@ -42,7 +42,7 @@ The activity renderer uses public default-branch commit search and public merged
 
 ## In progress / next
 
-The FlingeRing change is committed locally on 2026-12-25 and waits for the user's approval to push. After pushing, check that the render workflow succeeds.
+The user approved pushing the FlingeRing change on 2026-12-25. No step is left unfinished.
 
 The existing workflow refreshes the numbers on its daily schedule.
 
