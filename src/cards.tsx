@@ -332,7 +332,7 @@ export function Project({ r, index }: { r: Repo; index: number }) {
             <Lock size={12} />
             private
           </div>
-        ) : (
+        ) : r.noRepo ? null : (
           <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: mono, fontSize: 12, color: t.muted }}>
             <Star filled={r.stargazers_count > 0} />
             {String(r.stargazers_count)}
@@ -347,7 +347,7 @@ export function Project({ r, index }: { r: Repo; index: number }) {
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: "auto", fontSize: 12 }}>
         {r.language && <Dot color={t.accent} />}
         {r.language && <span style={{ color: t.text, fontSize: 13 }}>{r.language}</span>}
-        <span style={{ color: t.faint, fontFamily: mono, marginLeft: r.language ? 8 : 0, flex: 1 }}>
+        <span style={{ color: r.background ? t.muted : t.faint, fontFamily: mono, marginLeft: r.language ? 8 : 0, flex: 1 }}>
           {r.meta ?? `updated ${pushed}`}
         </span>
         <span style={{ color: t.muted, fontFamily: mono, fontSize: 10 }}>open</span>

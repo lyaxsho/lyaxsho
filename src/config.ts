@@ -1,6 +1,6 @@
 // Edit this file to change what the profile says.
 export type Featured = {
-  repo: string;
+  repo?: string; // leave out for a product with no repo (then give a name; no star count is shown)
   name?: string;
   description?: string;
   short?: string; // one-liner shown in the header's palette results
@@ -12,6 +12,7 @@ export type Featured = {
   logoHeight?: number; // px on the card
   screenshot?: string; // blurred card background (media/)
   crop?: [x: number, y: number, w: number, h: number]; // region of the screenshot to show
+  dim?: number; // 0..1, darkens a light screenshot so the text stays readable
 };
 
 export const config = {
@@ -23,6 +24,19 @@ export const config = {
   // Project cards, in order. A plain name is one of your repos; "owner/repo" pulls from
   // another account. Fields given here override (or, for private repos, replace) the API data.
   featured: [
+    {
+      name: "FlingeRing",
+      description: "Drag a file, hold Ctrl, and every tool for it opens in a ring under your pointer.",
+      short: "file tools in a ring",
+      language: "Windows app",
+      meta: "flingering.com",
+      icon: "icons/flingering.png",
+      logo: "media/flingering-logo.png",
+      logoHeight: 22,
+      screenshot: "media/flingering.png",
+      crop: [30, 150, 700, 340],
+      dim: 0.5,
+    },
     {
       repo: "craxlexi/mujxyz",
       name: "AB/0",
@@ -59,11 +73,6 @@ export const config = {
       logoHeight: 22,
       screenshot: "media/rephraserai.png",
       crop: [290, 390, 860, 420],
-    },
-    {
-      repo: "status",
-      description: "Password-protected timeline with an admin console. Next.js, Prisma and shadcn/ui.",
-      short: "private timeline app",
     },
   ] as Featured[],
   // From the resume plus what the repos actually use. Icons: see stackIcons below.

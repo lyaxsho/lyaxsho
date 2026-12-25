@@ -1,11 +1,13 @@
 // One-off: capture site screenshots + wordmark logos for the project cards.
 // Uses your installed Microsoft Edge (playwright-core downloads no browser).
-//   npm run capture
+//   npm run capture                 every site
+//   npm run capture -- flingering   just the named ones
 import { chromium } from "playwright-core";
 import { PNG } from "pngjs";
 import { writeFile } from "node:fs/promises";
 
 const sites = [
+  { name: "flingering", url: "https://flingering.com", image: { url: "https://flingering.com/link.jpg", width: 1200, height: 630 }, logo: { clip: { x: 414, y: 30, width: 90, height: 28 } } },
   { name: "abzero", url: "https://abzero.app", logo: { selector: 'a[aria-label*="AB/0"], header a' } },
   { name: "voidbox", url: "https://voidbox.lyaxsh.com", logo: { src: "https://voidbox.lyaxsh.com/darkpro.png" } },
   { name: "rephraserai", url: "https://rephraserai.netlify.app", logo: { clip: { x: 470, y: 92, width: 495, height: 100 } } },
@@ -42,10 +44,16 @@ function keyOutDark(buf, floor = 0.14) {
 }
 
 const browser = await chromium.launch({ channel: "msedge", headless: true });
-for (const s of sites) {
+const only = process.argv.slice(2);
+for (const s of sites.filter((s) => !only.length || only.includes(s.name))) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: "dark", deviceScaleFactor: 1 });
   await page.goto(s.url, { waitUntil: "networkidle", timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(2500);
+  if (s.image) {
+    // Card background is a published image rather than the page itself.
+    await page.setViewportSize({ width: s.image.width, height: s.image.height });
+    await page.goto(s.image.url);
+  }
   await page.screenshot({ path: `media/${s.name}.png` });
 
   let logo;

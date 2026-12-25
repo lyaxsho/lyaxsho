@@ -26,6 +26,7 @@ export type Repo = {
   pushed_at: string;
   meta?: string;
   private?: boolean;
+  noRepo?: boolean;
   short?: string;
   icon?: string; // data URI
   logo?: { src: string; width: number; height: number };
@@ -128,10 +129,10 @@ async function fileToDataUri(path: string) {
 async function featured(login: string, own: Repo[]): Promise<Repo[]> {
   return Promise.all(
     config.featured.map(async (f) => {
-      const [owner, name] = f.repo.includes("/") ? f.repo.split("/") : [login, f.repo];
+      const [owner, name] = f.repo?.includes("/") ? f.repo.split("/") : [login, f.repo ?? ""];
       let base: Partial<Repo> =
         owner === login ? (own.find((r) => r.name.toLowerCase() === name.toLowerCase()) ?? {}) : {};
-      if (!base.name) {
+      if (f.repo && !base.name) {
         // Other account (or not in the list): ask the API, tolerate private/missing repos.
         base = await gh<Repo>(`/repos/${owner}/${name}`).catch(() => ({}));
       }
@@ -146,10 +147,11 @@ async function featured(login: string, own: Repo[]): Promise<Repo[]> {
         pushed_at: base.pushed_at ?? new Date().toISOString(),
         meta: f.meta,
         private: f.private,
+        noRepo: !f.repo,
         short: f.short,
         icon: f.icon ? await fileToDataUri(f.icon) : undefined,
         logo: f.logo ? await sizedLogo(f.logo, f.logoHeight ?? 26) : undefined,
-        background: f.screenshot ? await blurredCover(f.screenshot, 412, 200, f.crop) : undefined,
+        background: f.screenshot ? await blurredCover(f.screenshot, 412, 200, f.crop, f.dim) : undefined,
       };
     }),
   );

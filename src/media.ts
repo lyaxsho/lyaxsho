@@ -11,7 +11,7 @@ export type Crop = [x: number, y: number, w: number, h: number]; // screenshot p
  * Blurred copy of one region of a screenshot, scaled to cover w×h. The blur is baked
  * into the PNG here, so GitHub only ever draws a flat image.
  */
-export async function blurredCover(path: string, w: number, h: number, crop?: Crop, blur = 3) {
+export async function blurredCover(path: string, w: number, h: number, crop?: Crop, dim = 0, blur = 3) {
   const buf = await readFile(path);
   const iw = buf.readUInt32BE(16);
   const ih = buf.readUInt32BE(20);
@@ -25,6 +25,7 @@ export async function blurredCover(path: string, w: number, h: number, crop?: Cr
       preserveAspectRatio="xMidYMid slice" filter="url(#b)">
       <image href="${src}" width="${iw}" height="${ih}"/>
     </svg>
+    <rect width="${w}" height="${h}" fill="#0c0c0e" opacity="${dim}"/>
   </svg>`;
   return uri(Buffer.from(new Resvg(svg).render().asPng()));
 }
